@@ -1,0 +1,7 @@
+﻿city,stadium,lat,lon,source
+Casablanca,Grand Stade Hassan II,,,Nominatim/OSM
+Rabat,Prince Moulay Abdellah,,,Nominatim/OSM
+Marrakech,Grand Stade de Marrakech,31.7070104,-7.9803963,Nominatim/OSM
+Tangier,Grand Stade de Tanger,35.7411431,-5.858542,Nominatim/OSM
+Agadir,Grand Stade d'Agadir,30.4275202,-9.5401809,Nominatim/OSM
+Fes,Complexe sportif de Fes,34.0171017,-4.9699202,Nominatim/OSM

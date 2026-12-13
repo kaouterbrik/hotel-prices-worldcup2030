@@ -1,0 +1,7 @@
+﻿city,center_name,lat,lon,source
+Casablanca,Place des Nations Unies,33.5949962,-7.6186635,Nominatim/OSM
+Rabat,Gare Rabat-Ville,34.2516531,-6.5857311,Nominatim/OSM
+Marrakech,Place Jemaa el-Fna,31.6258306,-7.9889197,Nominatim/OSM
+Tangier,Place du 9 Avril 1947,35.7846267,-5.812916,Nominatim/OSM
+Agadir,Place Prince Heritier,,,Nominatim/OSM
+Fes,Place R'cif,34.0627119,-4.9725779,Nominatim/OSM
