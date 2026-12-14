@@ -7,6 +7,15 @@ import pandas as pd
 from playwright.sync_api import sync_playwright
 
 CARD = '[data-testid="property-card"]'
+MORE_BTN = re.compile(r"(plus de résultats|more results)", re.I)
+
+CLOSE_SELECTORS = [
+    '[role="dialog"] button[aria-label*="Ignorer"]',
+    '[role="dialog"] button[aria-label*="Fermer"]',
+    '[role="dialog"] button[aria-label*="Dismiss"]',
+    '[role="dialog"] button[aria-label*="Close"]',
+    'button[aria-label*="Ignorer les infos"]',
+]
 
 
 def build_url(city, checkin, nights=1):
@@ -57,33 +66,80 @@ def count_cards(page):
     return len(page.query_selector_all(CARD))
 
 
-def scrape_city(page, city, checkin, nights=1, max_rounds=40):
+def dismiss_popups(page):
+    """Close the Genius / login popup and the cookie banner if they are showing."""
+    try:
+        page.click("#onetrust-accept-btn-handler", timeout=500)
+    except Exception:
+        pass
+    for sel in CLOSE_SELECTORS:
+        try:
+            loc = page.locator(sel)
+            if loc.count() > 0:
+                loc.first.evaluate("el => el.click()")  # JS click works even under an overlay
+                page.wait_for_timeout(400)
+        except Exception:
+            pass
+    try:
+        page.keyboard.press("Escape")
+    except Exception:
+        pass
+    # last resort: remove any dialog that is still in the way
+    try:
+        page.evaluate(
+            "document.querySelectorAll('[role=\"dialog\"]').forEach(e => e.remove());"
+            "document.body.style.overflow = 'auto';"
+        )
+    except Exception:
+        pass
+
+
+def load_all_results(page, max_rounds):
+    """Scroll with JavaScript, close popups, and click 'Afficher plus de résultats'
+    until the number of cards stops growing."""
+    last, stable = 0, 0
+    for i in range(max_rounds):
+        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        page.wait_for_timeout(1500)
+        dismiss_popups(page)
+        n = count_cards(page)
+
+        clicked = False
+        btn = page.get_by_role("button", name=MORE_BTN)
+        if btn.count() > 0:
+            try:
+                btn.first.scroll_into_view_if_needed(timeout=3000)
+                btn.first.evaluate("el => el.click()")  # JS click: not blocked by popups
+                page.wait_for_timeout(random.randint(2500, 4000))
+                dismiss_popups(page)
+                n2 = count_cards(page)
+                if n2 > n:
+                    n, clicked = n2, True
+            except Exception:
+                pass
+
+        print(f"round {i + 1}: {n} cards" + (" (clicked 'more results')" if clicked else ""))
+        stable = 0 if (clicked or n > last) else stable + 1
+        last = n
+        if stable >= 5:
+            break
+
+
+def scrape_city(page, city, checkin, nights=1, max_rounds=150):
     url = build_url(city, checkin, nights)
     try:
         page.goto(url, timeout=60000, wait_until="domcontentloaded")
         page.wait_for_selector(CARD, timeout=20000)
     except Exception as e:
         print(f"{city} {checkin}: no cards ({type(e).__name__})")
-        page.screenshot(path=f"data/raw/debug_{city}.png")
+        try:
+            page.screenshot(path=f"data/raw/debug_{city}.png")
+        except Exception:
+            pass
         return []
 
-    try:
-        page.click("#onetrust-accept-btn-handler", timeout=2000)
-    except Exception:
-        pass
-
-    # scroll only (no button clicks) until the number of cards stops growing
-    last, stable = 0, 0
-    for i in range(max_rounds):
-        for _ in range(4):
-            page.keyboard.press("End")
-            page.wait_for_timeout(1200)
-        n = count_cards(page)
-        print(f"round {i + 1}: {n} cards")
-        stable = stable + 1 if n == last else 0
-        last = n
-        if stable >= 3:
-            break
+    dismiss_popups(page)
+    load_all_results(page, max_rounds)
 
     rows = []
     for c in page.query_selector_all(CARD):
