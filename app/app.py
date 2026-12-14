@@ -29,7 +29,7 @@ d = hotels[(hotels.city == city) & hotels.median_price_mad.between(*price_range)
 st.write(f"{len(d)} hotels shown")
 
 st_row = stadiums[stadiums.city == city].iloc[0]
-m = folium.Map(location=[st_row.lat, st_row.lon], zoom_start=11, tiles="cartodbpositron")
+m = folium.Map(location=[st_row.lat, st_row.lon], zoom_start=11, tiles="OpenStreetMap")
 
 lo, hi = d.median_price_mad.quantile(0.05), d.median_price_mad.quantile(0.95)
 cmap = LinearColormap(["green", "yellow", "red"], vmin=lo, vmax=hi, caption="Median price (MAD)")
@@ -45,4 +45,9 @@ for r in d.itertuples():
 folium.Marker([st_row.lat, st_row.lon], tooltip=st_row.stadium,
               icon=folium.Icon(color="black", icon="star")).add_to(m)
 
+if len(d) > 0:
+    m.fit_bounds([
+        [min(d.lat.quantile(0.02), st_row.lat), min(d.lon.quantile(0.02), st_row.lon)],
+        [max(d.lat.quantile(0.98), st_row.lat), max(d.lon.quantile(0.98), st_row.lon)],
+    ])
 st_folium(m, width=1100, height=600, returned_objects=[])
