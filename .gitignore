@@ -224,3 +224,4 @@ __marimo__/
 data/raw/* 
 !data/raw/.gitkeep 
 .env 
+src/scraping/data/ 
