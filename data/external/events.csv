@@ -1,0 +1,11 @@
+city,start_date,end_date,event_type,event_name
+all,2026-12-19,2027-01-04,school_vacation,French school network year-end holidays
+all,2026-12-31,2027-01-01,public_holiday,New Year (administrations only)
+all,2027-01-11,2027-01-11,public_holiday,Independence Manifesto Day
+all,2027-01-14,2027-01-14,public_holiday,Yennayer (Amazigh New Year)
+all,2027-01-24,2027-01-31,school_vacation,Public schools mid-year break
+Marrakech,2027-01-31,2027-01-31,sports_event,Marrakech Marathon (date to verify)
+all,2027-02-08,2027-03-08,ramadan,Ramadan (provisional dates)
+all,2027-02-20,2027-03-08,school_vacation,French school network winter break
+all,2027-03-09,2027-03-11,public_holiday,Eid al-Fitr (provisional dates)
+all,2027-03-21,2027-03-28,school_vacation,Public schools intermediate break
