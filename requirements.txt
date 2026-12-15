@@ -42,3 +42,5 @@ uvicorn==0.56.0
 watchdog==7.1.1
 websockets==17.4
 xyzservices==2026.9.1
+scikit-learn
+joblib

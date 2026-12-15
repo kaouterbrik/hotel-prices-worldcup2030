@@ -1,12 +1,20 @@
 from pathlib import Path
 
 import folium
+import joblib
 import pandas as pd
 import streamlit as st
 from branca.colormap import LinearColormap
 from streamlit_folium import st_folium
 
 ROOT = Path(__file__).resolve().parents[1]
+@st.cache_resource
+def load_model():
+    model_path = ROOT / "models" / "best_hotel_price_model.joblib"
+    return joblib.load(model_path)
+
+
+model = load_model()
 
 st.set_page_config(page_title="Hotel prices - World Cup 2030", layout="wide")
 st.title("Hotel prices in the 2030 World Cup host cities")
@@ -28,7 +36,12 @@ pmax = int(hotels.median_price_mad.quantile(0.99))
 price_range = st.sidebar.slider("Median price per night (MAD)", pmin, pmax, (pmin, pmax))
 st.sidebar.caption("Prices are the median over all collected stay dates (Dec 2026 - Mar 2027).")
 
-tab_map, tab_analysis, tab_about = st.tabs(["Map", "Analysis", "About the data"])
+tab_map, tab_analysis, tab_about, tab_prediction = st.tabs([
+    "Map",
+    "Analysis",
+    "About the data",
+    "Price Prediction"
+])
 
 # ---- tab 1: map ----
 with tab_map:
@@ -133,3 +146,93 @@ EHTP GIS, Data Science capstone (subject 12).
 """
     )
     st.dataframe(stadiums[["city", "stadium"]], hide_index=True)
+
+# ---- tab 4: price prediction ----
+with tab_prediction:
+    st.subheader("Estimate a hotel room price")
+
+    @st.cache_data
+    def load_prediction_data():
+        booking = pd.read_csv(ROOT / "data/processed/booking_prices.csv")
+        events = pd.read_csv(ROOT / "data/external/events.csv")
+        return booking, events
+
+    booking, events = load_prediction_data()
+
+    city_options = sorted(booking["city"].dropna().unique())
+    selected_city = st.selectbox("City", city_options)
+
+    neighborhoods = sorted(
+        booking.loc[
+            booking["city"] == selected_city, "neighborhood"
+        ].dropna().unique()
+    )
+
+    with st.form("prediction_form"):
+        neighborhood = st.selectbox("Neighborhood", neighborhoods)
+
+        category_options = ["Unknown", 1, 2, 3, 4, 5]
+        category_choice = st.selectbox(
+            "Booking category", category_options
+        )
+
+        rating = st.slider("Hotel rating (out of 10)", 1.0, 10.0, 8.0)
+        distance_stadium = st.number_input(
+            "Distance to stadium (km)", min_value=0.0, value=5.0
+        )
+        distance_center = st.number_input(
+            "Distance to city center (km)", min_value=0.0, value=3.0
+        )
+
+        booking_date = st.date_input("Booking date")
+        stay_date = st.date_input("Stay date")
+
+        submitted = st.form_submit_button("Predict price")
+
+    if submitted:
+        if stay_date <= booking_date:
+            st.error("The stay date must be after the booking date.")
+        else:
+            stay = pd.Timestamp(stay_date)
+            booking_day = pd.Timestamp(booking_date)
+
+            matching_events = events[
+                (
+                    (events["city"] == selected_city)
+                    | (events["city"] == "all")
+                )
+                & (pd.to_datetime(events["start_date"]) <= stay)
+                & (pd.to_datetime(events["end_date"]) >= stay)
+            ]
+
+            event_types = matching_events["event_type"].tolist()
+
+            input_data = pd.DataFrame([{
+                "rating": rating,
+                "distance_stadium_km": distance_stadium,
+                "distance_ref_center_km": distance_center,
+                "days_before_booking": (stay - booking_day).days,
+                "stay_month": stay.month,
+                "stay_day_of_week": stay.dayofweek,
+                "is_weekend": int(stay.dayofweek >= 5),
+                "is_school_vacation": int("school_vacation" in event_types),
+                "is_ramadan": int("ramadan" in event_types),
+                "is_public_holiday": int("public_holiday" in event_types),
+                "is_sports_event": int("sports_event" in event_types),
+                "city": selected_city,
+                "neighborhood": neighborhood,
+                "category": (
+                    float(category_choice)
+                    if category_choice != "Unknown"
+                    else None
+                )
+            }])
+
+            prediction = model.predict(input_data)[0]
+
+            st.success(
+                f"Estimated price: {prediction:,.0f} MAD per night"
+            )
+            st.caption(
+                "This is a model estimate, not a guaranteed Booking price."
+            )
