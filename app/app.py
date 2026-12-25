@@ -1,3 +1,5 @@
+import json
+from datetime import date, timedelta
 from pathlib import Path
 
 import folium
@@ -55,6 +57,14 @@ with tab_map:
         st.info("No hotel in this price range.")
     else:
         m = folium.Map(location=[st_row.lat, st_row.lon], zoom_start=11, tiles="OpenStreetMap")
+
+        # isochrones voiture 10, 20 et 30 min autour du stade
+        iso_path = ROOT / "data/external/isochrones.geojson"
+        if iso_path.exists():
+            iso = json.loads(iso_path.read_text(encoding="utf-8"))
+            iso["features"] = [f for f in iso["features"] if f["properties"]["city"] == city]
+            folium.GeoJson(iso, style_function=lambda f: {"weight": 1, "fillOpacity": 0.08}).add_to(m)
+
 
         lo, hi = d.median_price_mad.quantile(0.05), d.median_price_mad.quantile(0.95)
         if lo == hi:
@@ -140,6 +150,7 @@ EHTP GIS, Data Science capstone (subject 12).
 - The map shows each hotel's median price over the collected stay dates. It is a description of the data,
   not a model prediction.
 - Hotels without coordinates are not shown.
+- Shaded areas on the map: 10, 20 and 30 minute driving isochrones (openrouteservice).
 - The scraping was done for academic purposes, at a low request rate, on public listing information only.
 
 ### Reference stadium by city
@@ -184,8 +195,8 @@ with tab_prediction:
             "Distance to city center (km)", min_value=0.0, value=3.0
         )
 
-        booking_date = st.date_input("Booking date")
-        stay_date = st.date_input("Stay date")
+        booking_date = st.date_input("Booking date", value=date.today())
+        stay_date = st.date_input("Stay date", value=date.today() + timedelta(days=30))
 
         submitted = st.form_submit_button("Predict price")
 
@@ -224,7 +235,7 @@ with tab_prediction:
                 "category": (
                     float(category_choice)
                     if category_choice != "Unknown"
-                    else None
+                    else float("nan")
                 )
             }])
 
