@@ -2,7 +2,7 @@
 
 Projet Capstone Data Science, EHTP GIS (sujet 12).
 
-**Application :** https://VOTRE-LIEN.streamlit.app
+**Application :** https://hotel-prices-worldcup2030-9ohs5wjcbpc6z8grxz3k9u.streamlit.app/
 
 ## Objectif
 Prédire le prix d'une nuit d'hôtel à Casablanca, Rabat, Marrakech,
