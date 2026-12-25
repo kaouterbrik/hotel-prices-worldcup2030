@@ -4,4 +4,4 @@ folium
 streamlit-folium
 branca
 joblib
-scikit-learn
+scikit-learn==1.10.0
